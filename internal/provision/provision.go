@@ -15,9 +15,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/config"
-	"github.com/ServerTooling/proxmox-github-runners/internal/github"
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/config"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/github"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve"
 )
 
 //go:embed template-setup.sh

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/scaleset/scalesettest"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/scaleset/scalesettest"
 )
 
 func newClient(f *scalesettest.Fake) *Client {

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/config"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/config"
 )
 
 // notOnThePage are config keys the app sets another way, or deliberately leaves alone.

@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/config"
-	"github.com/ServerTooling/proxmox-github-runners/internal/github"
-	"github.com/ServerTooling/proxmox-github-runners/internal/github/githubtest"
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve"
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve/pvetest"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/config"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/github"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/github/githubtest"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve/pvetest"
 )
 
 func setup(t *testing.T) (*Provisioner, *pvetest.Fake, *githubtest.Fake) {

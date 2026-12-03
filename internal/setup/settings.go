@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/config"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/config"
 )
 
 // In the service the server is the JSON API the DellServerTools app uses for status, settings and

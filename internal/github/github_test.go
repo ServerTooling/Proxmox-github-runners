@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/github"
-	"github.com/ServerTooling/proxmox-github-runners/internal/github/githubtest"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/github"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/github/githubtest"
 )
 
 func TestParsePrivateKeyRoundTrip(t *testing.T) {

@@ -1,6 +1,6 @@
 [Unit]
 Description=pve-runners: ephemeral GitHub Actions runners on Proxmox VE
-Documentation=https://github.com/ServerTooling/proxmox-github-runners
+Documentation=https://github.com/ServerTooling/DellServerTools/tree/main/pve-runners
 Wants=network-online.target
 After=network-online.target pve-cluster.service
 

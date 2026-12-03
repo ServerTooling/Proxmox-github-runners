@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/provision"
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve"
-	"github.com/ServerTooling/proxmox-github-runners/internal/scaleset"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/provision"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/scaleset"
 )
 
 // Reuse (pool.reuse_for) keeps a runner's container after its job and starts its runner again, with a

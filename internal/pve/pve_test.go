@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve"
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve/pvetest"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve/pvetest"
 )
 
 func TestCommandBuildersExactArgv(t *testing.T) {

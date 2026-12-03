@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve"
-	"github.com/ServerTooling/proxmox-github-runners/internal/scaleset/scalesettest"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/scaleset/scalesettest"
 )
 
 const dfCmd = "pct exec 9000 -- df --output=pcent /"

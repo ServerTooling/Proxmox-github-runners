@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/github"
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve"
-	"github.com/ServerTooling/proxmox-github-runners/internal/scaleset"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/github"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/scaleset"
 )
 
 // JobInfo is the job a runner is running, as GitHub's job messages describe it.

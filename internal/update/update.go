@@ -1,14 +1,16 @@
 // Package update keeps the installed binary current with this repo's releases.
 //
 // Flow: find the newest release on the configured channel, download the binary for this arch plus
-// SHA256SUMS and its ed25519 signature, verify both against the public key compiled into the running
+// SHA256SUMS and its signature (ed25519, or RSA as signed with the Android app's key), verify both against the public key compiled into the running
 // binary, swap the binary atomically (keeping the old one as .prev), and restart. A verifier started
 // from the old binary checks that the new one reported healthy in time and rolls back if not.
 package update
 
 import (
 	"context"
+	"crypto"
 	"crypto/ed25519"
+	"crypto/rsa"
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
@@ -56,10 +58,19 @@ func (r Release) Asset(name string) (Asset, bool) {
 	return Asset{}, false
 }
 
+// Release tags of this tool. The repository is a monorepo (ServerTooling/DellServerTools) whose other
+// components publish their own releases, including plain build-N and vX.Y.Z tags for the Android app,
+// so only tags with these prefixes are ever tool updates.
+const (
+	BuildTagPrefix  = "pve-runners-build-" // every push to main: the edge channel
+	StableTagPrefix = "pve-runners-v"      // tagged versions: the stable channel (and edge)
+)
+
 // OnChannel reports whether a release tag belongs to a channel. Edge takes every tool build
-// (build-N and vX.Y.Z); stable only tagged versions. Template image releases are never tool updates.
+// (pve-runners-build-N and pve-runners-vX.Y.Z); stable only tagged versions. Template image releases
+// and other components' releases are never tool updates.
 func OnChannel(tag, channel string) bool {
-	isBuild, isStable := strings.HasPrefix(tag, "build-"), strings.HasPrefix(tag, "v")
+	isBuild, isStable := buildNumber(tag) >= 0, stableVersion(tag) != nil
 	if channel == "stable" {
 		return isStable
 	}
@@ -84,8 +95,12 @@ type Updater struct {
 	Now       func() time.Time
 }
 
-// ParsePublicKey decodes the base64 DER (SPKI) ed25519 key produced by `openssl pkey -pubout -outform DER`.
-func ParsePublicKey(b64 string) (ed25519.PublicKey, error) {
+// MinRSABits is the smallest RSA update key accepted; shorter keys are forgeable in practice.
+const MinRSABits = 2048
+
+// ParsePublicKey decodes a base64 DER (SPKI) key as `openssl pkey -pubout -outform DER` writes it:
+// ed25519, or RSA of at least MinRSABits (the Android app's release key, which signs releases now).
+func ParsePublicKey(b64 string) (crypto.PublicKey, error) {
 	if b64 == "" {
 		return nil, errors.New("this build has no update signing key; self-update is disabled")
 	}
@@ -97,11 +112,16 @@ func ParsePublicKey(b64 string) (ed25519.PublicKey, error) {
 	if err != nil {
 		return nil, fmt.Errorf("update key: %w", err)
 	}
-	ek, ok := k.(ed25519.PublicKey)
-	if !ok {
-		return nil, errors.New("update key is not ed25519")
+	switch k := k.(type) {
+	case ed25519.PublicKey:
+		return k, nil
+	case *rsa.PublicKey:
+		if k.N.BitLen() < MinRSABits {
+			return nil, fmt.Errorf("update key: RSA key of %d bits is shorter than %d", k.N.BitLen(), MinRSABits)
+		}
+		return k, nil
 	}
-	return ek, nil
+	return nil, errors.New("update key is neither ed25519 nor RSA")
 }
 
 func (u *Updater) get(ctx context.Context, url string, limit int64) ([]byte, error) {
@@ -136,31 +156,97 @@ func RateLimited(err error) bool {
 	return errors.As(err, &he) && (he.Status == http.StatusForbidden || he.Status == http.StatusTooManyRequests)
 }
 
-// latestFromWeb finds the release marked latest through github.com, which isn't counted against the
-// API limit: /releases/latest redirects to the latest tag, and assets live at fixed download URLs.
-// Only tool releases are marked latest (image releases are published with --latest=false). The
-// download is still verified against the signed SHA256SUMS, so these URLs need no trust of their own.
+// buildNumber is N for pve-runners-build-N, else -1.
+func buildNumber(tag string) int {
+	rest, ok := strings.CutPrefix(tag, BuildTagPrefix)
+	if !ok || rest == "" || len(rest) > 9 || strings.Trim(rest, "0123456789") != "" {
+		return -1
+	}
+	n := 0
+	for _, c := range rest {
+		n = n*10 + int(c-'0')
+	}
+	return n
+}
+
+// stableVersion is [major minor patch] for pve-runners-vX.Y.Z, else nil.
+func stableVersion(tag string) []int {
+	rest, ok := strings.CutPrefix(tag, StableTagPrefix)
+	if !ok {
+		return nil
+	}
+	parts := strings.Split(rest, ".")
+	if len(parts) != 3 {
+		return nil
+	}
+	v := make([]int, 3)
+	for i, p := range parts {
+		if n := buildNumber(BuildTagPrefix + p); n >= 0 {
+			v[i] = n
+		} else {
+			return nil
+		}
+	}
+	return v
+}
+
+// newestTag picks from tag names (no publish dates): the highest build number on edge, the highest
+// version on stable.
+func newestTag(tags []string, channel string, skip []string) string {
+	best := ""
+	for _, t := range tags {
+		if !OnChannel(t, channel) || slices.Contains(skip, t) {
+			continue
+		}
+		switch {
+		case best == "":
+			best = t
+		case channel == "stable":
+			if slices.Compare(stableVersion(t), stableVersion(best)) > 0 {
+				best = t
+			}
+		case buildNumber(t) > buildNumber(best) || (buildNumber(best) < 0 && buildNumber(t) >= 0):
+			best = t
+		}
+	}
+	return best
+}
+
+// tagsFromGit lists the repository's tags through git's smart-HTTP ref advertisement on github.com,
+// which isn't counted against the API limit (and, unlike /releases/latest, works in a monorepo whose
+// "latest" release belongs to another component). Lines look like "<4 hex len><sha> refs/tags/<tag>".
+func tagsFromGit(body []byte) []string {
+	var tags []string
+	for _, line := range strings.Split(string(body), "\n") {
+		_, ref, ok := strings.Cut(line, " refs/tags/")
+		if !ok {
+			continue
+		}
+		ref, _, _ = strings.Cut(ref, "\x00") // capabilities follow the first ref
+		if strings.HasSuffix(ref, "^{}") || strings.ContainsAny(ref, "/ ") {
+			continue
+		}
+		tags = append(tags, ref)
+	}
+	return tags
+}
+
+// latestFromWeb finds the newest tool release on the channel through github.com when the API is rate
+// limited: tags from git's ref advertisement, assets at their fixed download URLs. A tag pushed a
+// moment before its assets just fails to download until the next check. The download is still
+// verified against the signed SHA256SUMS, so these URLs need no trust of their own.
 func (u *Updater) latestFromWeb(ctx context.Context) (*Release, error) {
 	web := strings.TrimRight(u.WebBase, "/")
 	if web == "" {
 		web = "https://github.com"
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, web+"/"+u.Repo+"/releases/latest", nil)
+	body, err := u.get(ctx, web+"/"+u.Repo+".git/info/refs?service=git-upload-pack", 8<<20)
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "pve-runners")
-	c := *u.HTTP
-	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	resp, err := c.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	resp.Body.Close()
-	loc := resp.Header.Get("Location")
-	_, tag, ok := strings.Cut(loc, "/releases/tag/")
-	if resp.StatusCode/100 != 3 || !ok || tag == "" || strings.Contains(tag, "/") {
-		return nil, fmt.Errorf("latest release from %s: HTTP %d, location %q", req.URL, resp.StatusCode, loc)
+	tag := newestTag(tagsFromGit(body), u.Channel, u.skipped())
+	if tag == "" {
+		return nil, fmt.Errorf("no %s release tag found at %s", u.Channel, web+"/"+u.Repo)
 	}
 	r := &Release{Tag: tag}
 	for _, n := range []string{BinaryAsset(u.GOARCH), SumsAsset, SigAsset} {
@@ -183,13 +269,13 @@ func (u *Updater) Latest(ctx context.Context) (*Release, error) {
 	if u.Version == "dev" || u.Version == "" {
 		return nil, nil
 	}
-	body, err := u.get(ctx, strings.TrimRight(u.APIBase, "/")+"/repos/"+u.Repo+"/releases?per_page=30", 4<<20)
+	body, err := u.get(ctx, strings.TrimRight(u.APIBase, "/")+"/repos/"+u.Repo+"/releases?per_page=100", 8<<20)
 	if RateLimited(err) {
 		r, werr := u.latestFromWeb(ctx)
 		if werr != nil {
 			return nil, fmt.Errorf("%w; fallback: %v", err, werr)
 		}
-		if !OnChannel(r.Tag, u.Channel) || slices.Contains(u.skipped(), r.Tag) || r.Tag == u.Version {
+		if r.Tag == u.Version {
 			return nil, nil
 		}
 		return r, nil
@@ -262,14 +348,27 @@ func (u *Updater) Download(ctx context.Context, r *Release) ([]byte, error) {
 	return bin, nil
 }
 
-// VerifySums checks the base64 ed25519 signature over a SHA256SUMS file. Tool updates and template
-// images share the key, so a host trusts exactly what this repo's CI signed.
-func VerifySums(key ed25519.PublicKey, sums, sig []byte) error {
+// VerifySums checks the base64 signature over a SHA256SUMS file: ed25519, or RSA PKCS#1 v1.5 over
+// SHA-256 (what `openssl dgst -sha256 -sign` writes). Tool updates and template images share the key,
+// so a host trusts exactly what this repo's CI signed.
+func VerifySums(key crypto.PublicKey, sums, sig []byte) error {
+	bad := errors.New("SHA256SUMS signature does not verify")
 	b, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(sig)))
-	if err != nil || !ed25519.Verify(key, sums, b) {
-		return errors.New("SHA256SUMS signature does not verify")
+	if err != nil {
+		return bad
 	}
-	return nil
+	switch k := key.(type) {
+	case ed25519.PublicKey:
+		if ed25519.Verify(k, sums, b) {
+			return nil
+		}
+	case *rsa.PublicKey:
+		h := sha256.Sum256(sums)
+		if rsa.VerifyPKCS1v15(k, crypto.SHA256, h[:], b) == nil {
+			return nil
+		}
+	}
+	return bad
 }
 
 // SumFor returns the hex SHA-256 listed for name in a SHA256SUMS file, or "".

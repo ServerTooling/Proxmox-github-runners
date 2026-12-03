@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve"
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve/pvetest"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve/pvetest"
 )
 
 var now = time.Unix(1_760_000_000, 0)

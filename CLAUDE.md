@@ -1,6 +1,7 @@
-# CLAUDE.md
+# CLAUDE.md — pve-runners
 
-Guidance for Claude Code when working in this repository.
+Guidance for Claude Code when working in `pve-runners/` of the DellServerTools monorepo. Run every
+command below from this folder (its own Go module, `github.com/ServerTooling/DellServerTools/pve-runners`).
 
 ## What this is
 
@@ -38,14 +39,18 @@ SKIP_ROLES=go,helm templates/build.sh ubuntu-latest /tmp/out    # local image bu
   the vztmpl dir, `pct create` a template in `images.vmid_range`, prune by age. `pve.OwnedTemplate`
   (tag `gh-template` AND inside that range) guards template deletion; keep it.
 - `templates/`: image definitions (`<name>/template.yaml`) and Ansible roles; `templates/build.sh`
-  builds one in Docker and `.github/workflows/templates.yml` publishes it. Every tarball a role
+  builds one in Docker and `.github/workflows/pve-runners-templates.yml` (repository root) publishes it. Every tarball a role
   downloads is checksum-verified against its publisher's sums.
 - `internal/cache`: the shared per-owner cache folders of pools with `cache: true` (sizes, trimming to
   `cache.max_gb`, clearing); only folders with no running runner of that owner are emptied.
 - `internal/logship`: optional log shipping to Grafana Loki (the service journal plus `gh-runner` in each
   running runner), read with journal cursors; anything token-like is masked before it leaves the host.
-- `internal/update`: self-update (ed25519-signed SHA256SUMS, atomic swap, health-checked rollback).
-- `internal/config`: YAML with validation and forward migration (`version`).
+- `internal/update`: self-update (signed SHA256SUMS, atomic swap, health-checked rollback). Releases and images
+  are signed with the Android app's RSA release key by `scripts/sign-release.sh`; builds embed its public half
+  from `packaging/update-key.pub` (ed25519 keys are still accepted). That key also signs the app, so a leak
+  of it affects both; never commit key material, only the public file.
+- `internal/config`: YAML with validation and forward migration (`version`); also moves configs naming
+  the old `ServerTooling/proxmox-github-runners` repo to `ServerTooling/DellServerTools`.
 
 ## Rules
 
@@ -58,3 +63,8 @@ SKIP_ROLES=go,helm templates/build.sh ubuntu-latest /tmp/out    # local image bu
 - Tests only against in-repo fakes (`pvetest.Fake`, `githubtest.Fake`), never a live host or GitHub.
 - Dependencies: only `gopkg.in/yaml.v3` so far; add others only with a clear reason.
 - Kotlin-style "comments explain why, not what"; gofmt; ~120 columns.
+- Releases share the repository with the other components. Tags are `pve-runners-build-<n>` (main,
+  edge), `pve-runners-v<x.y.z>` (stable) and `pve-runners-template-<name>-<date>-<run>` (images); all
+  are published with `--latest=false`, since "latest" is the Android app's. Updates and the installer
+  never use `releases/latest` and only ever consider `pve-runners-*` tags. Workflows:
+  `.github/workflows/pve-runners*.yml` at the repository root, path-filtered to `pve-runners/**`.

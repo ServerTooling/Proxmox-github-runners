@@ -1,4 +1,4 @@
-module github.com/ServerTooling/proxmox-github-runners
+module github.com/ServerTooling/DellServerTools/pve-runners
 
 go 1.23
 

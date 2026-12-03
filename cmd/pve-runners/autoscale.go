@@ -9,12 +9,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/autoscale"
-	"github.com/ServerTooling/proxmox-github-runners/internal/config"
-	"github.com/ServerTooling/proxmox-github-runners/internal/github"
-	"github.com/ServerTooling/proxmox-github-runners/internal/notify"
-	"github.com/ServerTooling/proxmox-github-runners/internal/provision"
-	"github.com/ServerTooling/proxmox-github-runners/internal/scaleset"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/autoscale"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/config"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/github"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/notify"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/provision"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/scaleset"
 )
 
 // listeners builds one listener per scale set: each org target's pools, and each pool of a personal

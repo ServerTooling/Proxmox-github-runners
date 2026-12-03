@@ -11,13 +11,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/config"
-	"github.com/ServerTooling/proxmox-github-runners/internal/github"
-	"github.com/ServerTooling/proxmox-github-runners/internal/provision"
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve"
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve/pvetest"
-	"github.com/ServerTooling/proxmox-github-runners/internal/scaleset"
-	"github.com/ServerTooling/proxmox-github-runners/internal/scaleset/scalesettest"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/config"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/github"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/provision"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve/pvetest"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/scaleset"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/scaleset/scalesettest"
 )
 
 var org = config.Target{Org: "example-org", InstallationID: 5, Pools: []string{"small"}}

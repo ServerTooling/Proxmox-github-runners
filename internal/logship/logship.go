@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve"
 )
 
 // Batch caps the lines read per source per round.

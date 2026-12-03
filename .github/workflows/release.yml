@@ -1,5 +1,10 @@
 name: Release
 
+# Handover release: pve-runners moved to ServerTooling/DellServerTools (pve-runners/). This repository
+# publishes one last build of that code, signed with this repository's ed25519 key (UPDATE_SIGNING_KEY) so
+# installed hosts accept it, with the new repository's public key (packaging/update-key.pub) compiled in.
+# On start it moves update.repo and images.repo to ServerTooling/DellServerTools and updates from there.
+#
 # Every push to main publishes a build-<n> release that installed hosts pick up on the edge channel.
 # Pushing a v* tag publishes a stable release. Hosts verify the signature on SHA256SUMS before
 # installing, so the signing key secret is required.
@@ -39,7 +44,8 @@ jobs:
             echo "::error::Repository secret UPDATE_SIGNING_KEY is missing; see README > Releases. Nothing was published."
             exit 1
           fi
-          echo "PUBKEY=$(go run ./tools/sign pubkey)" >> "$GITHUB_ENV"
+          # Hosts must trust the new repository's key after this release, not this repository's.
+          echo "PUBKEY=$(tr -d ' \n' < packaging/update-key.pub)" >> "$GITHUB_ENV"
 
       - name: Release tag
         run: |
@@ -72,10 +78,10 @@ jobs:
             sha_var="RUNNER_SHA_$arch"
             CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath \
               -ldflags "-s -w \
-                -X github.com/ServerTooling/proxmox-github-runners/internal/buildinfo.Version=$TAG \
-                -X github.com/ServerTooling/proxmox-github-runners/internal/buildinfo.UpdatePublicKey=$PUBKEY \
-                -X github.com/ServerTooling/proxmox-github-runners/internal/buildinfo.RunnerVersion=$RUNNER_VERSION \
-                -X github.com/ServerTooling/proxmox-github-runners/internal/buildinfo.RunnerSHA256=${!sha_var}" \
+                -X github.com/ServerTooling/DellServerTools/pve-runners/internal/buildinfo.Version=$TAG \
+                -X github.com/ServerTooling/DellServerTools/pve-runners/internal/buildinfo.UpdatePublicKey=$PUBKEY \
+                -X github.com/ServerTooling/DellServerTools/pve-runners/internal/buildinfo.RunnerVersion=$RUNNER_VERSION \
+                -X github.com/ServerTooling/DellServerTools/pve-runners/internal/buildinfo.RunnerSHA256=${!sha_var}" \
               -o dist/pve-runners-linux-$arch ./cmd/pve-runners
           done
           cp install.sh dist/
@@ -88,8 +94,9 @@ jobs:
       - name: Publish
         run: |
           if [ "${GITHUB_REF_TYPE}" = tag ]; then
-            notes="Stable release $TAG."
+            notes="Handover release $TAG: pve-runners moved to ServerTooling/DellServerTools (pve-runners/). Hosts on the stable channel install this, switch update.repo and images.repo to ServerTooling/DellServerTools and update from there."
           else
-            notes="Build from main at ${GITHUB_SHA::7}. Hosts on the edge channel install this automatically."
+            notes="Handover build from main at ${GITHUB_SHA::7}: pve-runners moved to ServerTooling/DellServerTools (pve-runners/). Hosts on the edge channel install this, switch update.repo and images.repo to ServerTooling/DellServerTools and update from there."
           fi
+          notes="$notes New home: https://github.com/ServerTooling/DellServerTools/tree/main/pve-runners"
           gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "$TAG" --notes "$notes" --latest

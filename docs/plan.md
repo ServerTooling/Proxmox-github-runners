@@ -1,5 +1,10 @@
 # Proxmox GitHub Runner Autoscaler: Plan
 
+> Historical: the original plan, written when this lived in `ServerTooling/proxmox-github-runners`.
+> It is now `pve-runners/` in DellServerTools; release tags are `pve-runners-build-<n>`,
+> `pve-runners-v<x.y.z>` and `pve-runners-template-…`, and install/update details are in
+> [../README.md](../README.md).
+
 Repo: `ServerTooling/proxmox-github-runners` (public). Max runners: 4 by default, set per host with `proxmox.max_runners` in `/etc/pve-runners/config.yaml`. Runner OS follows GitHub's `ubuntu-latest` (24.04 today; the template's base moves when GitHub's does). Ephemeral runners only for now; `mode: permanent` is a reserved config value that validation rejects until a later phase. Default label: `proxmox`. Default runner size: 4 cores, 8 GB RAM, 40 GB disk (per pool: `cores`, `memory_mb`, `disk_gb`). Only private repos in orgs you manage; runners get internet but no LAN.
 
 A single Go binary (`pve-runners`, name TBD) running as a root systemd service on the Proxmox host. It watches GitHub Actions demand for one or more organizations and creates LXC containers or VMs as self-hosted runners: ephemeral (one job, then destroyed); permanent runners are reserved for later.
@@ -282,7 +287,7 @@ curl -fsSL https://github.com/ServerTooling/proxmox-github-runners/releases/late
 
 **Publishing (CI, `.github/workflows/pve-runners.yml`):**
 1. On push to `main` touching `pve-runners/**`: `go vet`, `go test ./...`, build linux/amd64 + arm64 with the commit SHA and build number baked in (`-ldflags -X main.version=...`).
-2. Write `SHA256SUMS` and sign it with an ed25519 key held as an Actions secret in a `release` environment that only `main` can use.
+2. Write `SHA256SUMS` and sign it. (Since the move into DellServerTools: with the Android app's release key; see README > Releases.)
 3. Create a release `build-<n>` (marked latest) with the binaries, `install.sh`, `SHA256SUMS`, its signature and `latest.json`. Old builds stay as releases, which gives a version history and lets `pve-runners update --to build-<n>` pin or roll back.
 Only builds that passed tests on `main` are ever published, so a broken PR or branch can't reach the host.
 

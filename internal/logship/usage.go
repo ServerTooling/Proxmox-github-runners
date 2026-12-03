@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve"
 )
 
 // UsageService is the service label of usage samples. They are kept apart from {service="pve-runners"}

@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve"
 )
 
 type Fake struct {

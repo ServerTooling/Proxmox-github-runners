@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/config"
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve"
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve/pvetest"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/config"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve/pvetest"
 )
 
 func TestOnceDestroysOnlyFinishedOrExpiredOwnedGuests(t *testing.T) {

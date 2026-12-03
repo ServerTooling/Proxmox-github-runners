@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/config"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/config"
 )
 
 // currentValues is what the app sends back unchanged: every field's current value.

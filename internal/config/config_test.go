@@ -123,6 +123,34 @@ func TestLoadMigratesUnversionedFileAndKeepsBackup(t *testing.T) {
 	}
 }
 
+func TestLoadMovesTheOldReleaseRepo(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	orig := valid + "update:\n  repo: serverTooling/Proxmox-GitHub-Runners\nimages:\n  repo: ServerTooling/proxmox-github-runners\n"
+	if err := os.WriteFile(path, []byte(orig), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Version != 1 || c.Update.Repo != DefaultRepo || c.Images.Repo != DefaultRepo {
+		t.Fatalf("version %d, update.repo %q, images.repo %q", c.Version, c.Update.Repo, c.Images.Repo)
+	}
+	if bak, _ := os.ReadFile(path + ".bak"); string(bak) != orig {
+		t.Fatal("backup should hold the original file")
+	}
+	data, _ := os.ReadFile(path)
+	if strings.Contains(strings.ToLower(string(data)), "proxmox-github-runners") || !strings.Contains(string(data), "version: 1") {
+		t.Fatalf("rewritten file:\n%s", data)
+	}
+	// Anyone's own fork or mirror is left alone.
+	c, migrated, err := Parse([]byte(valid + "update:\n  repo: example-org/pve-runners-fork\n"))
+	if err != nil || migrated || c.Update.Repo != "example-org/pve-runners-fork" || c.Images.Repo != "example-org/pve-runners-fork" {
+		t.Fatalf("fork: %v %v %+v", err, migrated, c.Update)
+	}
+}
+
 func TestPermanentModeReservedButRejected(t *testing.T) {
 	_, _, err := Parse([]byte(valid + "    mode: permanent\n"))
 	if err == nil || !strings.Contains(err.Error(), "not supported yet") {

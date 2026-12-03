@@ -1,7 +1,7 @@
 # Runner images
 
-Each directory here with a `template.yaml` is a runner image. CI (`.github/workflows/templates.yml`)
-builds it, smoke-tests it, signs it and publishes it as a `template-<name>-<yyyymmdd>-<run>` release.
+Each directory here with a `template.yaml` is a runner image. CI (`.github/workflows/pve-runners-templates.yml` at the repository root)
+builds it, smoke-tests it, signs it and publishes it as a `pve-runners-template-<name>-<yyyymmdd>-<run>` release.
 Hosts whose pools say `image: <name>` download the newest release, verify it, and create a Proxmox
 template container from it.
 

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve"
 )
 
 func TestUsageSamplesEachRunningRunnerWithItsJob(t *testing.T) {

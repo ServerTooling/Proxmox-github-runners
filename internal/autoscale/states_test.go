@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/github"
-	"github.com/ServerTooling/proxmox-github-runners/internal/provision"
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve"
-	"github.com/ServerTooling/proxmox-github-runners/internal/scaleset"
-	"github.com/ServerTooling/proxmox-github-runners/internal/scaleset/scalesettest"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/github"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/provision"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/scaleset"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/scaleset/scalesettest"
 )
 
 // logBuf collects the listener's log lines for assertions.

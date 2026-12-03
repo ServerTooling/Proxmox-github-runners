@@ -83,5 +83,5 @@ web:                               # settings page at https://<host>:8765, Proxm
 
 update:
   enabled: true
-  channel: edge                    # edge = every build from main | stable = v* tags only
+  channel: edge                    # edge = every build from main | stable = pve-runners-v* tags only
   interval: 15m

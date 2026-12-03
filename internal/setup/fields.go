@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/config"
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/config"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve"
 )
 
 // field is one setting the app edits. Every value round-trips through a string so a save is one plain
@@ -145,7 +145,7 @@ func hostFields() []section {
 		}},
 		{"Updates", []field{
 			boolean("update.enabled", "Self-update", "", func(c *config.Config) *bool { return &c.Update.Enabled }),
-			choice(text("update.channel", "Channel", "edge: every build from main. stable: v* tags only.",
+			choice(text("update.channel", "Channel", "edge: every build from main. stable: pve-runners-v* tags only.",
 				func(c *config.Config) *string { return &c.Update.Channel }), "edge", "stable"),
 			duration("update.interval", "Check every", "", func(c *config.Config) *time.Duration { return &c.Update.Interval }),
 			text("update.repo", "Release repository", "", func(c *config.Config) *string { return &c.Update.Repo }),

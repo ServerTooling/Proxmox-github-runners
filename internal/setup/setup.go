@@ -26,11 +26,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/config"
-	"github.com/ServerTooling/proxmox-github-runners/internal/github"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/config"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/github"
 )
 
-const RepoURL = "https://github.com/ServerTooling/proxmox-github-runners"
+const RepoURL = "https://github.com/ServerTooling/DellServerTools/tree/main/pve-runners"
 
 // Manifest builds the App manifest for one owner. Orgs get org-level runner permissions; a personal
 // account has no org runners, so it gets repo administration (needed for repo-level runners).

@@ -1,4 +1,4 @@
-// Package images turns published runner images (template-<name>-<date>-<run> releases built from
+// Package images turns published runner images (pve-runners-template-<name>-<date>-<run> releases built from
 // templates/ in this repo) into Proxmox template containers that pools clone from.
 //
 // An image is downloaded once, verified against the signed SHA256SUMS (same key as tool updates),
@@ -25,12 +25,18 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve"
-	"github.com/ServerTooling/proxmox-github-runners/internal/update"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/update"
 )
 
 // TagPrefix starts every image release tag; tool updates never consider these releases.
-const TagPrefix = "template-"
+const TagPrefix = "pve-runners-template-"
+
+// LegacyTagPrefix started image release tags before the move into the DellServerTools monorepo.
+// Templates and cached archives from those releases carry the same rel tag and file name as new
+// ones (both drop the prefix), so they keep being used and pruned; only a pinned legacy tag can no
+// longer be downloaded, and its existing template stays in use.
+const LegacyTagPrefix = "template-"
 
 // maxImageBytes bounds a download; images are a few hundred MB compressed.
 const maxImageBytes = 8 << 30
@@ -57,13 +63,18 @@ func (r Ref) String() string {
 func AssetName(name, goarch string) string { return name + "-" + goarch + ".tar.zst" }
 
 // relTag turns a release tag into a Proxmox tag value (tags allow only [a-z0-9_+.-]).
-func relTag(release string) string { return strings.TrimPrefix(release, TagPrefix) }
+func relTag(release string) string {
+	if rest, ok := strings.CutPrefix(release, TagPrefix); ok {
+		return rest
+	}
+	return strings.TrimPrefix(release, LegacyTagPrefix)
+}
 
 type Manager struct {
 	Repo      string // owner/name publishing the images
 	APIBase   string
 	HTTP      *http.Client
-	PublicKey string // base64 DER ed25519, the same key that signs tool updates
+	PublicKey string // base64 DER (ed25519 or RSA), the same key that signs tool updates
 	GOARCH    string
 
 	Host         *pve.Host
@@ -172,9 +183,10 @@ func (m *Manager) Resolve(ctx context.Context, ref Ref) (*update.Release, error)
 	return best, nil
 }
 
-// archiveFile is where a release's archive is cached; the release tag keeps files unique.
+// archiveFile is where a release's archive is cached; the release tag keeps files unique. The name
+// is the same for a legacy template-… tag and its pve-runners-template-… successor.
 func (m *Manager) archiveFile(release string) string {
-	return "pve-runners-" + release + "-" + m.GOARCH + ".tar.zst"
+	return TagPrefix + relTag(release) + "-" + m.GOARCH + ".tar.zst"
 }
 
 // Fetch downloads a release's archive into the cache, verifying the signature over SHA256SUMS and
@@ -600,11 +612,10 @@ func (m *Manager) Prune(ctx context.Context, refs []Ref, inUse []int) ([]Removed
 
 	// Archives are only needed to re-create a template; drop the ones whose template is gone once
 	// they are past retention too.
-	files, _ := filepath.Glob(filepath.Join(m.CacheDir, "pve-runners-"+TagPrefix+"*.tar.zst"))
+	files, _ := filepath.Glob(filepath.Join(m.CacheDir, TagPrefix+"*.tar.zst"))
 	for _, f := range files {
-		base := filepath.Base(f)
-		rel := strings.TrimSuffix(strings.TrimPrefix(base, "pve-runners-"), "-"+m.GOARCH+".tar.zst")
-		if keptRels[relTag(rel)] || slices.ContainsFunc(refs, func(r Ref) bool { return r.Release == rel }) {
+		rel := relTag(strings.TrimSuffix(filepath.Base(f), "-"+m.GOARCH+".tar.zst"))
+		if keptRels[rel] || slices.ContainsFunc(refs, func(r Ref) bool { return r.Release != "" && relTag(r.Release) == rel }) {
 			continue
 		}
 		st, err := os.Stat(f)
@@ -615,7 +626,7 @@ func (m *Manager) Prune(ctx context.Context, refs []Ref, inUse []int) ([]Removed
 			errs = append(errs, err)
 			continue
 		}
-		removed = append(removed, Removed{base, "older than images.retention_days"})
+		removed = append(removed, Removed{filepath.Base(f), "older than images.retention_days"})
 	}
 	// Downloads cut short by a crash or restart.
 	parts, _ := filepath.Glob(filepath.Join(m.CacheDir, ".pve-runners-download-*"))

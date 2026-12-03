@@ -285,7 +285,7 @@ web:
 update:
   # Keep this binary updated from the repo's signed releases.
   enabled: {{.Update.Enabled}}
-  # edge: every build from main. stable: only v* tags.
+  # edge: every build from main. stable: only pve-runners-v* tags.
   channel: {{.Update.Channel}}
   interval: {{dur .Update.Interval}}
   repo: {{q .Update.Repo}}

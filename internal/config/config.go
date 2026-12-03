@@ -19,8 +19,15 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/ServerTooling/proxmox-github-runners/internal/buildinfo"
-	"github.com/ServerTooling/proxmox-github-runners/internal/pve"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/buildinfo"
+	"github.com/ServerTooling/DellServerTools/pve-runners/internal/pve"
+)
+
+// DefaultRepo publishes the tool's releases and runner images. They moved from LegacyRepo into the
+// DellServerTools monorepo (its pve-runners/ folder); configs naming the old repo are moved on load.
+const (
+	DefaultRepo = "ServerTooling/DellServerTools"
+	LegacyRepo  = "ServerTooling/proxmox-github-runners"
 )
 
 // CurrentVersion is the schema version this binary writes. Older files are migrated forward on load.
@@ -274,7 +281,7 @@ func Default() *Config {
 		Web:       Web{Listen: ":8765"},
 		Update: Update{
 			Enabled: true, Channel: "edge", Interval: 15 * time.Minute,
-			Repo: "ServerTooling/proxmox-github-runners",
+			Repo: DefaultRepo,
 		},
 	}
 }
@@ -418,17 +425,28 @@ func (c *Config) applyDefaults() {
 
 // migrate upgrades older schema versions in place and reports whether anything changed.
 func (c *Config) migrate() (bool, error) {
+	changed := false
 	switch {
 	case c.Version == CurrentVersion:
-		return false, nil
 	case c.Version == 0:
 		// Hand-written files without a version are treated as v1.
 		c.Version = CurrentVersion
-		return true, nil
+		changed = true
 	case c.Version > CurrentVersion:
 		return false, fmt.Errorf("config version %d is newer than this binary supports (%d)", c.Version, CurrentVersion)
+	default:
+		return false, fmt.Errorf("unknown config version %d", c.Version)
 	}
-	return false, fmt.Errorf("unknown config version %d", c.Version)
+	// The releases moved repositories. This isn't a schema change, so the version stays and a rolled
+	// back binary still loads the file (it then just finds no tool release it recognises there, and
+	// the next update brings this one back).
+	for _, repo := range []*string{&c.Update.Repo, &c.Images.Repo} {
+		if strings.EqualFold(*repo, LegacyRepo) {
+			*repo = DefaultRepo
+			changed = true
+		}
+	}
+	return changed, nil
 }
 
 // Parse decodes, migrates, defaults and validates a config document.
